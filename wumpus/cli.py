@@ -400,7 +400,8 @@ def main(argv=None):
     except Exception:
         pass
     ap = argparse.ArgumentParser(prog='wumpus', description=f'웜퍼스 워즈 {__version__} 도구')
-    ap.add_argument('--version', action='version', version=f'웜퍼스 워즈 엔진 {__version__} (2026-11-27 동결)')
+    from .ops import _wwfast as _fast
+    ap.add_argument('--version', action='version', version=f'웜퍼스 워즈 엔진 {__version__} (규칙 2026-11-27 동결) · 가속 모듈 ' + ('켜짐' if _fast else '꺼짐 (파이썬, 같은 결과)'))
     sub = ap.add_subparsers(dest='cmd', required=True)
 
     p = sub.add_parser('run', help='경기 하나를 돌리고 리플레이를 만든다')
@@ -421,7 +422,7 @@ def main(argv=None):
     p.add_argument('--maps', default='all', help='all 또는 맵1,맵2,... (gen:시드 도 된다)')
     p.add_argument('--seeds', default='1', help='경기 시드 목록: 1,2,3 또는 1-5 (기본 1)')
     p.add_argument('--one-side', action='store_true', help='진영을 바꿔 한 번 더 하지 않는다 (기본은 양쪽 진영 모두)')
-    p.add_argument('--jobs', type=int, default=max(1, min(4, (os.cpu_count() or 2) - 1)), help='동시에 돌릴 경기 수')
+    p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1), help='동시에 돌릴 경기 수 (기본: 논리 코어 - 1)')
     p.add_argument('--save', action='store_true', help='모든 판의 리플레이를 저장한다')
     p.add_argument('--out', default='replays', help='--save 때 리플레이 폴더')
     p.add_argument('--csv', help='판마다 결과를 CSV 로 저장')

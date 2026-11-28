@@ -5,7 +5,7 @@ import time
 import types
 
 from . import api, costs, guard
-from .ops import meter, OpsExceeded
+from .ops import meter, OpsExceeded, _wwfast
 from .api import (DIRS, EXPLORER, ARCHER, CAMP, EMPTY, WALL, GOLD, PIT, CAMP_TILE,
                   MAX_ROUNDS, MEMORY_SIZE, MAX_UNITS, START_BANK, INCOME_EVERY, COST, HP,
                   VISION_R2, ATTACK_DAMAGE, CAMP_ATTACK, CARRY_MAX, REGROW_EVERY, cheb, Move, Mine, Attack, Spawn,
@@ -69,6 +69,7 @@ _PICK = {       # 파이썬으로 짠 모듈은 줄 이름을 고른다 (속성 
 }
 _DROP = {'operator': ('attrgetter', 'methodcaller'), 'random': ('SystemRandom',)}
 _PLAIN = (int, float, str, bool, bytes, type(None))
+_NIB = '0123456789abcdef'                     # _vis_hex 가속: 0~15 → 16진 글자
 _NO = object()
 
 
@@ -318,7 +319,8 @@ class View(metaclass=_Frozen):
 
 
 class Game:
-    def __init__(self, gmap, bot_sources, bot_names, seed=0, time_limit_ms=None, rules=None, ops_limit=True, turn_cb=None):
+    def __init__(self, gmap, bot_sources, bot_names, seed=0, time_limit_ms=None, rules=None, ops_limit=True, turn_cb=None, keep_debug=True):
+        self.keep_debug = keep_debug                # False: 봇의 디버그 표시를 리플레이에 옮기지 않는다 (경기 결과는 같다. 토너먼트는 어차피 뺀다)
         self.turn_cb = turn_cb          # 봇 코드를 부르기 직전에 팀 번호를 알린다 (경기가 멈췄을 때 누구 차례였는지 알려고)
         self.rules = dict(RULES)
         if rules:
@@ -598,7 +600,7 @@ class Game:
                 act = None; ts[3] += 1
                 self.events.append(['err', u.id, f'시간 초과: {ms:.1f} ms > {self.time_limit_ms} ms'])
             self._fix_memory(u.team)
-        d = _debug_dump()
+        d = _debug_dump() if self.keep_debug else None
         if d:
             self.debug[u.id] = d
         # 봇이 돌려준 값은 종류가 정확히 맞을 때만 받는다 (봇이 만든 객체의 코드를 엔진이 부르지 않는다)
@@ -644,6 +646,8 @@ class Game:
 
     def _fix_memory(self, team):
         mem = self.memory[team]
+        if _wwfast is not None and _wwfast.mem_ok(mem, MEMORY_SIZE):
+            return                                # 가속 (C): 고칠 것이 없다
         if (len(mem) == MEMORY_SIZE and set(map(type, mem)) == {int}
                 and min(mem) >= -(1 << 31) and max(mem) < (1 << 31)):
             return                                # 흔한 경우: 고칠 것이 없다 (1024 칸을 C 로 한 번에 본다)
@@ -958,8 +962,9 @@ class Game:
                 for (x, y) in self.vision(u):
                     bits[y * self.w + x] = 1
         bits += [0] * (-len(bits) % 4)
-        return ''.join('%x' % (bits[i] | bits[i + 1] << 1 | bits[i + 2] << 2 | bits[i + 3] << 3)
-                       for i in range(0, len(bits), 4))
+        # 가속 (결과 같음): 네 칸 묶음을 표로 바로 16진 글자로
+        t = _NIB
+        return ''.join([t[bits[i] | bits[i + 1] << 1 | bits[i + 2] << 2 | bits[i + 3] << 3] for i in range(0, len(bits), 4)])
 
     def _frame(self):
         units = []
@@ -1181,11 +1186,11 @@ def resolve_bot(spec, bots_dir='bots'):
     raise FileNotFoundError(f'봇을 찾을 수 없다: {spec} (bots/<이름>/main.py 또는 .py 파일 경로)')
 
 
-def run_match(gmap, bot_paths, seed=0, names=None, time_limit_ms=None, rules=None, ops_limit=True, turn_cb=None):
+def run_match(gmap, bot_paths, seed=0, names=None, time_limit_ms=None, rules=None, ops_limit=True, turn_cb=None, keep_debug=True):
     sources, auto = [], []
     for p in bot_paths:
         path, name = resolve_bot(p)
         with open(path, encoding='utf-8') as f:
             sources.append(f.read())
         auto.append(name)
-    return Game(gmap, sources, names or auto, seed, time_limit_ms, rules, ops_limit, turn_cb).play()
+    return Game(gmap, sources, names or auto, seed, time_limit_ms, rules, ops_limit, turn_cb, keep_debug).play()

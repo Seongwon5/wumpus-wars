@@ -33,8 +33,19 @@ _SIZED = (list, tuple, set, frozenset, dict, str, bytes, bytearray, deque, range
 _NUM = (int, float, bool, complex)
 
 
+_NUMT = frozenset((int, float, bool, complex))      # 가속: 정확히 숫자 종류면 isinstance 없이 (결과 · 비용 같음)
+_NOCOST_IN = frozenset((set, frozenset, dict))      # 가속: 원래도 비용 0 인 정확한 종류
+_M = [None]
+
+
 def _charge(n):
-    m = meter()
+    global _charge
+    m = _M[0]
+    if m is None:
+        m = _M[0] = meter()
+        if getattr(m, '_c', None) is not None:      # 가속: C 계량기면 그 charge 로 바꿔 둔다 (같은 일)
+            _charge = m._c.charge
+            return _charge(n)
     if m.active and n > 0:
         m.count += n
         if m.count > m.limit:
@@ -149,12 +160,16 @@ def _bin_cost(op, a, b):
 
 
 def ww_bin(op, a, b):
+    if type(a) in _NUMT and type(b) in _NUMT:
+        return op(a, b)
     if not (isinstance(a, _NUM) and isinstance(b, _NUM)):
         _charge(_bin_cost(op, a, b))
     return op(a, b)
 
 
 def ww_in(a, b):
+    if type(b) in _NOCOST_IN:
+        return a in b
     if isinstance(b, (list, tuple, str, bytes, bytearray, deque, type({}.values()))):
         _charge(len(b))
     return a in b
@@ -168,6 +183,22 @@ def ww_slice(x, lo, hi, st):
 
 HELPERS = {'__ww_call__': ww_call, '__ww_meth__': ww_meth, '__ww_bin__': ww_bin, '__ww_in__': ww_in,
            '__ww_slice__': ww_slice, '__ww_op__': operator}
+try:                                                # 선택 가속 모듈 (C): 흔한 경우만 C 로, 나머지는 위 함수 그대로 (같은 비용 · 결과)
+    from .ops import _wwfast
+    if _wwfast is None:
+        raise ImportError
+    _wwfast.set_fallbacks(ww_bin, ww_in)
+    HELPERS['__ww_bin__'] = _wwfast.bin
+    HELPERS['__ww_in__'] = _wwfast.contains
+    _m0 = meter()
+    if getattr(_m0, '_c', None) is not None:        # C 계량기일 때만: 내장 함수 · 메서드 · 컨테이너 연산의 흔한 경우도 C 로
+        _wwfast.configure(_m0._c, tuple(_FEED_FIRST.values()), min, max, deque, type({}.keys()), type({}.values()),
+                          type({}.items()), _SELF_N, _ARGS_N, _BOTH_N, _HEAP_LOG, operator.mul, operator.imul, ww_call, ww_meth)
+        HELPERS['__ww_call__'] = _wwfast.call
+        HELPERS['__ww_meth__'] = _wwfast.meth
+        HELPERS['__ww_bin__'] = _wwfast.bin2
+except ImportError:
+    pass
 
 # ---------------------------------------------------------------- 봇 코드 바꿔 쓰기
 _BINOPS = {ast.Add: 'add', ast.Sub: 'sub', ast.Mult: 'mul', ast.BitOr: 'or_', ast.BitAnd: 'and_', ast.BitXor: 'xor'}

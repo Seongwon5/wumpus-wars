@@ -11,6 +11,7 @@
 - 한도를 넘으면 OpsExceeded 를 그 자리에서 던진다. Exception 이 아니라 BaseException 이므로 봇의
   `except Exception` 에 잡히지 않는다.
 """
+import os
 import sys
 import types
 
@@ -57,6 +58,7 @@ class Meter:
                         self.mask |= e
         if self.tool is None:
             self.mon = None
+        self._disable = self.mon.DISABLE if self.mon is not None else None
         self.codes = set()                          # 세는 코드 (settrace 일 때 거르는 데 쓴다)
         self.host_done = False
 
@@ -87,7 +89,9 @@ class Meter:
                 raise OpsExceeded()
 
     def _on_jump(self, code, src, dst):
-        if self.active and dst < src:               # 뒤로 뛴 것만 (반복)
+        if dst >= src:                              # 앞으로 뛰는 자리는 늘 앞으로 뛴다: 세지 않으니 그 자리의 이 사건을 끈다 (셈은 같고 호출만 준다)
+            return self._disable
+        if self.active:                             # 뒤로 뛴 것만 (반복)
             self.count += 1
             if self.count > self.limit:
                 raise OpsExceeded()
@@ -120,6 +124,36 @@ class Meter:
         return self.count
 
 
+try:                                                # 선택 가속 모듈 (C). 없으면 위의 파이썬 Meter 가 그대로 돈다 (같은 결과)
+    if os.environ.get('WUMPUS_PURE'):               # WUMPUS_PURE=1: 가속 모듈을 쓰지 않는다 (시험 · 비교용)
+        raise ImportError
+    from . import _wwfast
+except ImportError:
+    _wwfast = None
+
+
+class FastMeter(Meter):
+    """Meter 와 같다. 다만 상태 (count · limit · active) 와 sys.monitoring 콜백을 C (_wwfast.Counter) 가 맡는다."""
+
+    def __init__(self):
+        self._c = _wwfast.Counter(OpsExceeded, sys.monitoring.DISABLE)
+        super().__init__()
+        if self.mon is not None:
+            ev, reg = self.mon.events, self.mon.register_callback
+            reg(self.tool, ev.LINE, self._c.on_line)
+            reg(self.tool, ev.PY_START, self._c.on_line)
+            reg(self.tool, ev.PY_RESUME, self._c.on_line)
+            reg(self.tool, ev.JUMP, self._c.on_jump)
+            for name in (('BRANCH',) if sys.version_info < (3, 14) else ('BRANCH_LEFT', 'BRANCH_RIGHT')):
+                e = getattr(ev, name, None)
+                if e is not None:
+                    reg(self.tool, e, self._c.on_jump)
+
+    count = property(lambda s: s._c.count, lambda s, v: setattr(s._c, 'count', v))
+    limit = property(lambda s: s._c.limit, lambda s, v: setattr(s._c, 'limit', v))
+    active = property(lambda s: s._c.active, lambda s, v: setattr(s._c, 'active', v))
+
+
 _meter = None
 
 
@@ -127,4 +161,7 @@ def meter():
     global _meter
     if _meter is None:
         _meter = Meter()
+        if _wwfast is not None and _meter.mon is not None:
+            _meter.mon.free_tool_id(_meter.tool)
+            _meter = FastMeter()
     return _meter

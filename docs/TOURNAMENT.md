@@ -54,7 +54,7 @@ Windows 에서는 저장소 맨 위의 `tournament.bat` 을 더블클릭해도 �
 ## 6. 화면 없이 (명령줄)
 
 ```bash
-python -m wumpus tournament run 대회폴더 --bots 학생봇폴더 [--maps 21] [--rounds 7] [--jobs 10] [--seed 1]
+python -m wumpus tournament run 대회폴더 --bots 학생봇폴더 [--maps 21] [--rounds 7] [--jobs 11] [--seed 1]
 python -m wumpus tournament pack 대회폴더                 # 모두 숨긴 zip (기본). --hide none 모두 공개 · --hide 8 8강부터
 ```
 

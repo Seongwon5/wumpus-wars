@@ -124,8 +124,8 @@ def create(tdir, bots_dir, name=None, n_maps=21, swiss_rounds=7, seed=None, jobs
 # ---------------------------------------------------------------- 한 판 (따로 된 프로세스)
 def _game(task):
     gid, red_path, blue_path, names, map_path, seed, out_js = task
-    rep = run_match(load_map(map_path), [red_path, blue_path], seed=seed, names=names)
-    rep['frames'] = [{k: v for k, v in fr.items() if k != 'd'} for fr in rep['frames']]   # 봇 머릿속 기록은 뺀다 (뷰어가 쓰지 않음)
+    rep = run_match(load_map(map_path), [red_path, blue_path], seed=seed, names=names, keep_debug=False)   # 봇 머릿속 기록은 만들지 않는다 (뷰어가 쓰지 않음, 결과는 같다)
+    rep['frames'] = [{k: v for k, v in fr.items() if k != 'd'} for fr in rep['frames']]
     raw = json.dumps(rep, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     b64 = base64.b64encode(gzip.compress(raw, 6)).decode('ascii')
     with open(out_js + '.tmp', 'w', encoding='ascii') as f:
@@ -404,7 +404,7 @@ class Runner:
         self.tdir = tdir
         self.cfg = _jload(os.path.join(tdir, 'config.json'))
         self.st = _jload(os.path.join(tdir, 'state.json'))
-        self.jobs = jobs or self.cfg.get('jobs') or max(1, (os.cpu_count() or 2) - 2)
+        self.jobs = jobs or self.cfg.get('jobs') or max(1, (os.cpu_count() or 2) - 1)   # 1.2.1: 논리 코어 - 1 (12코어 PC 실측 최적 11)
         self.stop = threading.Event()
         self.lock = threading.Lock()
         self.log_fn = log
@@ -726,7 +726,7 @@ class App:
             if not os.path.isdir(d):
                 raise ValueError('봇 폴더가 없다: ' + d)
             bots = scan_bots(d)
-            jobs = max(1, (os.cpu_count() or 2) - 2)
+            jobs = max(1, (os.cpu_count() or 2) - 1)
             games, sec = _estimate(len(bots), 21, 7, jobs)
             return {'bots': bots, 'jobs': jobs,
                     'estimate': '예상: 약 %d판, 약 %d~%d분 (동시 %d판, 맵 21개 · 예선 7라운드 기준)' % (games, sec / 60, sec * 2 / 60, jobs),
