@@ -228,11 +228,15 @@ const M=()=>D.bracket?D.bracket.matches:{};
 // 패자조는 매 라운드. 부전승 경기도 그린다 (— Bye). 화면이 열 때 계산하므로 예전에 만든 토너먼트도 같은 모양이 된다
 function prepBracket(){const B=D.bracket,k=B.k,ms=B.matches;
   for(const m of Object.values(ms)){delete m._e;m.col=m.br==='W'?(m.rnd===1?1:2*m.rnd-2):m.br==='L'?m.rnd+1:m.br==='GF'?2*k:2*k+1;}
-  let slot=0;                                   // 세로 자리: 나무 모양 (잎은 차례로, 안쪽은 자식들의 가운데)
-  const lay=(id,br)=>{const m=ms[id];const ys=m.src.filter(s=>s.win&&ms[s.win].br===br).map(s=>lay(s.win,br));
-    m.y=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:slot++;return m.y;};
-  const wf=B.wb[B.wb.length-1][0];lay(wf,'W');B.wb_rows=slot;slot+=0.8;
-  if(B.lb.length)lay(B.lb[B.lb.length-1][0],'L');B.rows=slot;
+  layoutY();for(const m of Object.values(ms))m.y0=m.y;}   // y0: 다 펼친 자리 (경기 번호는 이것으로 매겨 접어도 바뀌지 않는다)
+// 세로 자리: 나무 모양 (잎은 차례로, 안쪽은 자식들의 가운데). 접은 열의 경기는 자리를 차지하지 않는다
+// → 앞 라운드를 접어 상위 라운드만 보면 남은 경기가 위로 모인다
+function layoutY(){const B=D.bracket,ms=B.matches;let slot=0;
+  const lay=(id,br)=>{const m=ms[id];const ys=m.src.filter(s=>s.win&&ms[s.win].br===br).map(s=>lay(s.win,br)).filter(v=>v!=null);
+    const y=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:null;
+    m.y=collapsed.has(m.col)?y:(y!=null?y:slot++);return m.y;};
+  const wf=B.wb[B.wb.length-1][0];lay(wf,'W');if(ms[wf].y==null)ms[wf].y=slot++;B.wb_rows=slot;slot+=0.8;
+  if(B.lb.length){const lf=B.lb[B.lb.length-1][0];lay(lf,'L');if(ms[lf].y==null)ms[lf].y=slot++;}B.rows=slot;
   ms.GF.y=ms[wf].y;ms.GF2.y=ms[wf].y;}
 function shown(){return Object.values(M());}
 function stageName(m){const k=D.bracket.k;if(m.br==='GF')return '그랜드 파이널';if(m.br==='GF2')return '결승 리셋';
@@ -261,7 +265,8 @@ function colInfo(){const ms=shown();const cols=[...new Set(ms.map(m=>m.col))].so
 function yPx(m){return TOP+30+m.y*ROWH;}
 function render(){
   if(!D||!D.bracket){$('canvas').innerHTML='<svg id="lines"></svg><div class="sect" style="left:40px;top:40px;font-size:15px;color:#aab3ba">'+(D?'스위스 예선 중입니다. 예선이 끝나면 본선 대진표가 만들어집니다.':'토너먼트를 만들거나 불러오세요.')+'</div>';return;}
-  const ms=shown().sort((a,b)=>a.col-b.col||(a.br==='W'?0:a.br==='L'?1:2)-(b.br==='W'?0:b.br==='L'?1:2)||a.y-b.y);
+  layoutY();
+  const ms=shown().sort((a,b)=>a.col-b.col||(a.br==='W'?0:a.br==='L'?1:2)-(b.br==='W'?0:b.br==='L'?1:2)||a.y0-b.y0);
   ms.forEach((m,i)=>m.no=i+1);
   const {cols,X,width}=colInfo();
   const gfc=M().GF.col,gf2c=M().GF2.col;
