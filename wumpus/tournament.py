@@ -25,8 +25,8 @@ import time
 import zipfile
 
 from . import guard
-from .engine import run_match
-from .maps import generate, load_map, save_map
+from .engine import run_match, wumpus_cells
+from .maps import GameMap, generate, load_map, save_map
 
 VIEWER_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'viewer')
 GAME_TIMEOUT = 600                      # 한 판의 시간 한도 (초). 넘기면 그때 코드가 돌던 팀의 실격
@@ -122,9 +122,23 @@ def create(tdir, bots_dir, name=None, n_maps=21, swiss_rounds=7, seed=None, jobs
 
 
 # ---------------------------------------------------------------- 한 판 (따로 된 프로세스)
+def transposed(gmap):
+    """맵을 대각선으로 뒤집는다 ((x, y) -> (y, x)). 지형 · 금 · 구덩이 · 굴 · 야영지는 그대로 옮기고 좌표만 바뀐다.
+    같은 두 팀의 세 번째 만남에 쓴다 (봇에 무작위가 없어 같은 맵 · 같은 진영이면 같은 판이 되풀이된다)."""
+    t = lambda c: (c[1], c[0])
+    m = GameMap(gmap.h, gmap.w, {'H': 'V', 'V': 'H'}.get(gmap.sym, gmap.sym), {t(c) for c in gmap.walls},
+                {t(c): a for c, a in gmap.ore.items()}, {t(c) for c in gmap.traps}, [t(c) for c in gmap.bases],
+                gmap.seed, gmap.name + '_T')
+    m.wumpus = [t(c) for c in (gmap.wumpus if getattr(gmap, 'wumpus', None) else wumpus_cells(gmap))]
+    return m
+
+
 def _game(task):
-    gid, red_path, blue_path, names, map_path, seed, out_js = task
-    rep = run_match(load_map(map_path), [red_path, blue_path], seed=seed, names=names, keep_debug=False)   # 봇 머릿속 기록은 만들지 않는다 (뷰어가 쓰지 않음, 결과는 같다)
+    gid, red_path, blue_path, names, map_path, seed, out_js = task[:7]
+    gm = load_map(map_path)
+    if len(task) > 7 and task[7]:
+        gm = transposed(gm)
+    rep = run_match(gm, [red_path, blue_path], seed=seed, names=names, keep_debug=False)   # 봇 머릿속 기록은 만들지 않는다 (뷰어가 쓰지 않음, 결과는 같다)
     rep['frames'] = [{k: v for k, v in fr.items() if k != 'd'} for fr in rep['frames']]
     raw = json.dumps(rep, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     b64 = base64.b64encode(gzip.compress(raw, 6)).decode('ascii')
@@ -431,7 +445,7 @@ class Runner:
         names = [self.cfg['teams'][g['red']]['name'], self.cfg['teams'][g['blue']]['name']]
         bp = lambda t: os.path.join(self.tdir, 'bots', '%03d' % t, 'main.py')
         return (gid, bp(g['red']), bp(g['blue']), names, os.path.join(self.tdir, 'maps', self.cfg['maps'][g['map']]['file']),
-                g['seed'], os.path.join(self.tdir, 'replays', gid + '.js'))
+                g['seed'], os.path.join(self.tdir, 'replays', gid + '.js'), g.get('tf', 0) >= 2)
 
     def _play(self, gids):
         todo = [g for g in gids if 'res' not in self.st['games'][g]]
@@ -501,11 +515,16 @@ class Runner:
                 m = B['matches'][mid]
                 if 'games' not in m:
                     a, b = m['teams']
+                    # 봇에 무작위가 없으면 같은 맵 · 같은 진영의 판은 똑같이 되풀이된다 (승자조 결승 → 그랜드 파이널 → 결승 리셋).
+                    # 같은 두 팀이 몇 번째 만나는지 (k) 로 판을 바꾼다: 첫 만남 그대로, 두 번째 진영 맞바꿈, 세 번째 맵을 대각선으로 뒤집음
+                    k = sum(1 for o in B['matches'].values() if o is not m and 'games' in o and set(o.get('teams') or ()) == {a, b})
                     gids = []
                     for i in range(len(cfg['maps'])):     # 맵마다 한 판, 진영은 번갈아
                         gid = '%s-%02d' % (mid, i + 1)
-                        red, blue = (a, b) if i % 2 == 0 else (b, a)
+                        red, blue = (a, b) if (i + k) % 2 == 0 else (b, a)
                         st['games'][gid] = {'id': gid, 'red': red, 'blue': blue, 'map': i, 'seed': cfg['seed'] % 1000 + 100}
+                        if k:
+                            st['games'][gid]['tf'] = k
                         gids.append(gid)
                     m['games'] = gids
             if not ready:

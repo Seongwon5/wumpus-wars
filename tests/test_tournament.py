@@ -91,6 +91,17 @@ class Swiss(unittest.TestCase):
         self.assertTrue(all(b <= 1 for b in byes))
 
 
+class Rematch(unittest.TestCase):
+    def test_transposed_map(self):
+        from wumpus import maps
+        m = maps.load_map('gen:77')
+        t = T.transposed(m)
+        self.assertEqual((t.w, t.h), (m.h, m.w))
+        self.assertEqual(t.bases, [(y, x) for x, y in m.bases])
+        tt = T.transposed(t)
+        self.assertEqual((tt.walls, tt.ore, tt.traps, tt.bases, tt.sym), (m.walls, m.ore, m.traps, m.bases, m.sym))
+
+
 class EndToEnd(unittest.TestCase):
     def test_small_tournament(self):
         tmp = tempfile.mkdtemp(prefix='wwt_')
@@ -115,6 +126,17 @@ class EndToEnd(unittest.TestCase):
             self.assertIn('작은 대회/index.html', names)
             self.assertIn('작은 대회/viewer.html', names)
             self.assertFalse(any('/bots/' in n for n in names))         # 학생 코드는 넣지 않는다
+            # 같은 두 팀이 다시 만나면 판이 달라진다: 두 번째는 진영을 맞바꾸고, 세 번째는 맵을 뒤집는다
+            meets = {}
+            for m in r.st['bracket']['matches'].values():
+                if m.get('games'):
+                    meets.setdefault(frozenset(m['teams']), []).append(m)
+            for ms in meets.values():
+                ks = sorted(r.st['games'][m['games'][0]].get('tf', 0) for m in ms)
+                self.assertEqual(ks, list(range(len(ms))))
+                for m in ms:
+                    g = r.st['games'][m['games'][0]]
+                    self.assertEqual(g['red'], m['teams'][g.get('tf', 0) % 2])
             d = T._read_data(tdir)
             self.assertEqual(d['hide'], 'GF')
             self.assertEqual(len(d['config']['teams']), 3)
