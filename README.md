@@ -74,7 +74,7 @@ python -m wumpus scrim mybot starter
 
 ## 들어 있는 봇
 
-봇은 **시작용 봇** (`bots/starter`) 과 **최소 봇** (`bots/mini`, 43줄. [쉽게 보기](docs/EASY.md) 5절) 이다. 시작용 봇은 복사해서 고쳐 쓰는 출발점이자, 처음 넘어야 할 상대다.
+봇은 **시작용 봇** (`bots/starter`) 과 **최소 봇** (`bots/mini`, 43줄. [쉽게 보기](docs/EASY.md) 5절) 이다. 시작용 봇은 복사해서 고쳐 쓰는 출발점이자, 처음 넘어야 할 상대다. 290줄이 어디서 무엇을 하는지는 그림과 함께 보는 **[시작용 봇 코드 지도](bots/starter/README.md)** 에 있다.
 
 | 쓰는 것 | 시작용 봇이 하는 일 |
 |---|---|
@@ -108,6 +108,7 @@ python -m wumpus scrim mybot starter
 | 문서 | 내용 |
 |---|---|
 | [쉽게 보기](docs/EASY.md) | 움직이는 그림으로 보는 규칙 요약과 최소 봇 (A4 두 쪽) |
+| [시작용 봇 코드 지도](bots/starter/README.md) | 시작용 봇 290줄을 모듈별로: 파일 지도, 호출 구조, 기억, 결정 순서, 길 찾기, TODO 자리 (그림 12장) |
 | [시작하기](docs/GETTING_STARTED.md) | 설치, 첫 경기, 내 봇 만들기, 고치고 시험하는 순서 |
 | [게임 규칙](docs/RULES.md) | 목표 · 맵 · 모험가 · 아홉 지각 · 구덩이 · 웜퍼스 · 금 · 야영지 · 행동 · 차례 순서 · 코드 검사 · 모든 수치 |
 | [봇 API](docs/API.md) | `turn(me, view, memory)`, 지각, 행동, 공유 메모리, 디버그 표시, 연산 한도 · 코드 검사 |
