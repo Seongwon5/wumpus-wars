@@ -4,7 +4,7 @@
 
 ## 1. 준비
 
-- **Python 3.8 이상**. 다른 패키지는 필요 없다. 확인: `python --version`
+- **Python 3.12 이상을 권한다** (3.8 ~ 3.11 에서도 돌지만 연산 셈 값이 조금 다르다). 다른 패키지는 필요 없다. 확인: `python --version` (Windows 에서 `python` 이 마이크로소프트 스토어를 열면 이 문서의 `python` 을 모두 `py` 로 바꿔 친다)
 - **브라우저** (Chrome · Edge · Firefox). 리플레이를 볼 때 쓴다. 리플레이 파일 하나에 화면에 필요한 것이 다 들어 있어서 인터넷 없이도 열린다.
 
 아래 명령을 **한 줄씩** 복사해 터미널에 붙여 넣는다. git 이 없으면 [저장소 페이지](https://github.com/Seongwon5/wumpus-wars) 의 **Code → Download ZIP** 으로 받아 압축을 풀고, 둘째 줄 대신 `cd wumpus-wars-main` 으로 들어간다.
@@ -61,7 +61,7 @@ def turn(me, view, memory):
     return adventurer_turn(me, view, memory)     # 모험가: 느끼고 · 추론하고 · 캐고 · 싸운다
 ```
 
-꼭 알아 둘 세 가지:
+꼭 알아 둘 여섯 가지:
 
 1. **모험가마다 이 파일이 따로 실행된다.** 모듈 전역 변수는 그 모험가 혼자만의 기억 (지식 베이스) 이다.
 2. **팀끼리 나눌 것은 `memory` (정수 1024칸)** 에 적는다. 맵 한 칸에 정수 하나씩 담을 수 있다 (`memory[x + y * view.width]`).
@@ -74,20 +74,40 @@ def turn(me, view, memory):
 
 ## 4. 고치고 시험하는 순서
 
+명령은 한 줄씩 복사해 붙여 넣는다.
+
+**1) 점검:** 코드 검사 · 오류 · 시간 · 연산을 본다 (양쪽 진영 한 판씩).
+
 ```bash
-python -m wumpus check mybot                  # 1) 코드 검사 · 오류 · 시간 점검 (양쪽 진영 한 판씩)
-python -m wumpus run mybot starter --open     # 2) 한 판을 눈으로 본다
-python -m wumpus scrim mybot starter          # 3) 맵 10개 x 양쪽 진영 = 20판으로 실력을 잰다
+python -m wumpus check mybot
+```
+
+**2) 눈으로 보기:** 한 판을 돌리고 리플레이를 연다.
+
+```bash
+python -m wumpus run mybot starter --open
+```
+
+**3) 실력 재기:** 맵 10개 × 양쪽 진영 = 20판 (1 ~ 2분).
+
+```bash
+python -m wumpus scrim mybot starter
 ```
 
 **디버그 기록**: `debug.mark(x, y, 'green')`, `debug.path(칸들)`, `debug.say('글')` 을 부르면 리플레이 .json 의 프레임 `d` 에 남는다. 경기 결과에는 영향이 없다. 추론이 맞는지 확인할 때 쓴다. 리플레이 화면에서는 모험가 머리 위의 **지각 아이콘**으로 그 순간 무엇을 느꼈는지 볼 수 있다.
 
 고칠 때마다 `scrim` 으로 예전 봇과 겨뤄 보자. 예전 봇은 폴더째 복사해 두면 된다:
 
+먼저 지금 봇을 `mybot_v1` 로 보관한다.
+
 ```bash
-python -m wumpus new mybot_v1 --from mybot     # 지금 봇을 mybot_v1 로 보관
-# mybot 을 고친 뒤
-python -m wumpus scrim mybot mybot_v1          # 새 봇이 정말 나아졌나?
+python -m wumpus new mybot_v1 --from mybot
+```
+
+`mybot` 을 고친 뒤, 새 봇이 정말 나아졌는지 겨뤄 본다.
+
+```bash
+python -m wumpus scrim mybot mybot_v1
 ```
 
 ## 5. 더 볼 것

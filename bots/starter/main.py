@@ -36,7 +36,7 @@ TODO 표시가 있는 곳부터 고쳐 보자.
 from collections import deque
 
 from wumpus.api import (Move, Mine, Attack, Spawn, Shoot, debug, DIRS, mirror,
-                        EXPLORER, CAMP, WALL, COST, MAX_ROUNDS, MAX_UNITS)
+                        EXPLORER, CAMP, WALL, MAX_ROUNDS, MAX_UNITS)
 
 # ---------------- 이 모험가의 기억 (지식 베이스) ----------------
 visited = set()      # 서 본 칸 (살아서 서 봤으니 안전하다)
@@ -86,7 +86,7 @@ def turn(me, view, memory):
 # ---------------- 야영지 ----------------
 def camp_turn(me, view, memory):
     # TODO: 언제, 몇 명을 만들지 정해 보자 (금고를 아껴 둘 수도 있다)
-    if me.bank < view.cost.get(EXPLORER, COST[EXPLORER]) or view.unit_count >= MAX_UNITS:
+    if me.bank < view.cost[EXPLORER] or view.unit_count >= MAX_UNITS:      # 모험가 값 (20)
         return None
     taken = {(u.x, u.y) for u in view.units()}
     for d, (dx, dy) in DIRS.items():
