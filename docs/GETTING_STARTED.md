@@ -7,13 +7,21 @@
 - **Python 3.8 이상**. 다른 패키지는 필요 없다. 확인: `python --version`
 - **브라우저** (Chrome · Edge · Firefox). 리플레이를 볼 때 쓴다. 리플레이 파일 하나에 화면에 필요한 것이 다 들어 있어서 인터넷 없이도 열린다.
 
+아래 명령을 **한 줄씩** 복사해 터미널에 붙여 넣는다. git 이 없으면 [저장소 페이지](https://github.com/Seongwon5/wumpus-wars) 의 **Code → Download ZIP** 으로 받아 압축을 풀고, 둘째 줄 대신 `cd wumpus-wars-main` 으로 들어간다.
+
 ```bash
-git clone <이 저장소 주소> wumpus_wars
+git clone https://github.com/Seongwon5/wumpus-wars.git wumpus_wars
+```
+
+```bash
 cd wumpus_wars
+```
+
+```bash
 python -m wumpus --help
 ```
 
-모든 명령은 **저장소 맨 위 폴더 (`wumpus_wars/`)** 에서 친다.
+모든 명령은 **저장소 맨 위 폴더 (`wumpus_wars/`)** 에서 친다. macOS · Linux 에서 `python` 이 없다고 나오면 `python3` 으로 바꿔 친다.
 
 (선택) `pip install -e .` 로 설치하면 어느 폴더에서나 `wumpus` 명령을 쓸 수 있다. 이 문서는 설치 없이 되는 `python -m wumpus` 로 적는다.
 

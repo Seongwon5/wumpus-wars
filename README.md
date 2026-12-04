@@ -8,16 +8,39 @@
 
 ## 3분 안에 첫 경기
 
-Python 3.8 이상이면 된다. 다른 설치는 없다.
+Python 3.8 이상이면 된다. 다른 설치는 없다. 아래 명령을 **한 줄씩** 복사해 터미널에 붙여 넣는다 (코드 칸 오른쪽 위의 복사 버튼).
+
+**1. 내려받기** (git 이 없으면 이 페이지의 **Code → Download ZIP** 으로 받아 압축을 풀고, 2번에서 `cd wumpus-wars-main` 으로 들어간다)
 
 ```bash
-git clone <이 저장소 주소> wumpus_wars
-cd wumpus_wars
-
-python -m wumpus run mini starter --open       # 최소 봇 vs 시작용 봇. 끝나면 브라우저에 리플레이가 열린다
-python -m wumpus new mybot                      # 내 봇 폴더 bots/mybot/main.py 를 만든다
-python -m wumpus scrim mybot starter            # 맵 10개에서 겨루고 승패를 센다
+git clone https://github.com/Seongwon5/wumpus-wars.git wumpus_wars
 ```
+
+**2. 폴더로 들어가기** (모든 명령은 이 폴더에서 친다)
+
+```bash
+cd wumpus_wars
+```
+
+**3. 첫 경기 보기:** 최소 봇 대 시작용 봇. 끝나면 브라우저에 리플레이가 열린다.
+
+```bash
+python -m wumpus run mini starter --open
+```
+
+**4. 내 봇 만들기:** `bots/mybot/main.py` 가 생긴다 (시작용 봇 복사본).
+
+```bash
+python -m wumpus new mybot
+```
+
+**5. 겨뤄 보기:** 맵 10개에서 양쪽 진영으로 겨루고 승패를 센다.
+
+```bash
+python -m wumpus scrim mybot starter
+```
+
+> macOS · Linux 에서 `python` 이 없다고 나오면 `python3` 으로 바꿔 친다. Windows 에서 한글이 깨지면 `chcp 65001` 을 한 번 친다.
 
 `pip install -e .` 로 설치하면 `python -m wumpus` 대신 `wumpus` 만 써도 된다. 내기 전에는 `python -m wumpus check mybot` 으로 점검한다.
 
